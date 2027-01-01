@@ -1,0 +1,679 @@
+{
+  "entities": {
+    "Product": {
+      "title": "Product",
+      "description": "Clothing and fashion catalog item sold in Sri Lankan Rupees (LKR).",
+      "type": "object",
+      "properties": {
+        "slug": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120,
+          "pattern": "^[a-z0-9-]+$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 140
+        },
+        "category": {
+          "type": "string",
+          "enum": ["Rings", "Necklaces", "Earrings", "Bracelets", "Loose Gems"]
+        },
+        "description": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 2000
+        },
+        "priceLkr": {
+          "type": "number"
+        },
+        "discountPercent": {
+          "type": "number"
+        },
+        "salePriceLkr": {
+          "type": "number"
+        },
+        "imageUrl": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 600
+        },
+        "sizes": {
+          "type": "array"
+        },
+        "colors": {
+          "type": "array"
+        },
+        "stockQty": {
+          "type": "number"
+        },
+        "active": {
+          "type": "boolean"
+        },
+        "featured": {
+          "type": "boolean"
+        },
+        "campaignTag": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "gemstone": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "caratWeight": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "metal": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "clarity": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "origin": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "certification": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "slug",
+        "name",
+        "category",
+        "description",
+        "priceLkr",
+        "discountPercent",
+        "salePriceLkr",
+        "imageUrl",
+        "sizes",
+        "colors",
+        "stockQty",
+        "active",
+        "featured",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Promotion": {
+      "title": "Promotion",
+      "description": "Homepage campaign banners and shareable social promotional links.",
+      "type": "object",
+      "properties": {
+        "slug": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100,
+          "pattern": "^[a-z0-9-]+$"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "subtitle": {
+          "type": "string",
+          "maxLength": 240
+        },
+        "discountCode": {
+          "type": "string",
+          "maxLength": 32
+        },
+        "discountPercent": {
+          "type": "number"
+        },
+        "targetCategory": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "imageUrl": {
+          "type": "string",
+          "maxLength": 600
+        },
+        "videoUrl": {
+          "type": "string",
+          "maxLength": 600
+        },
+        "mediaType": {
+          "type": "string",
+          "enum": ["image", "video"]
+        },
+        "placement": {
+          "type": "string",
+          "enum": ["campaign", "hero", "showcase"]
+        },
+        "ctaLabel": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "whatsappCaption": {
+          "type": "string",
+          "maxLength": 1000
+        },
+        "facebookCaption": {
+          "type": "string",
+          "maxLength": 1500
+        },
+        "active": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "slug",
+        "title",
+        "subtitle",
+        "discountPercent",
+        "active",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Order": {
+      "title": "Order",
+      "description": "Private customer order containing delivery PII and uploaded receipt metadata. Strictly admin-readable.",
+      "type": "object",
+      "properties": {
+        "orderNumber": {
+          "type": "string",
+          "minLength": 6,
+          "maxLength": 32,
+          "pattern": "^[A-Z0-9-]+$"
+        },
+        "trackingKey": {
+          "type": "string",
+          "minLength": 64,
+          "maxLength": 64,
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "customerName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "customerPhone": {
+          "type": "string",
+          "minLength": 9,
+          "maxLength": 20
+        },
+        "customerEmail": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "deliveryAddress": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 400
+        },
+        "district": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 60
+        },
+        "notes": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "items": {
+          "type": "array"
+        },
+        "subtotalLkr": {
+          "type": "number"
+        },
+        "discountLkr": {
+          "type": "number"
+        },
+        "deliveryFeeLkr": {
+          "type": "number"
+        },
+        "totalLkr": {
+          "type": "number"
+        },
+        "promoCode": {
+          "type": "string",
+          "maxLength": 32
+        },
+        "paymentMethod": {
+          "type": "string",
+          "enum": ["bank_transfer"]
+        },
+        "paymentStatus": {
+          "type": "string",
+          "enum": [
+            "pending_payment",
+            "receipt_uploaded",
+            "verification_pending",
+            "payment_approved",
+            "payment_rejected"
+          ]
+        },
+        "orderStatus": {
+          "type": "string",
+          "enum": ["new", "processing", "packed", "dispatched", "delivered", "cancelled"]
+        },
+        "receiptId": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "receiptFileName": {
+          "type": "string",
+          "maxLength": 180
+        },
+        "receiptMimeType": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "receiptSizeBytes": {
+          "type": "number"
+        },
+        "receiptRefNote": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "paymentNote": {
+          "type": "string",
+          "maxLength": 400
+        },
+        "courierName": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "courierTracking": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "orderNumber",
+        "trackingKey",
+        "customerName",
+        "customerPhone",
+        "deliveryAddress",
+        "district",
+        "items",
+        "subtotalLkr",
+        "discountLkr",
+        "deliveryFeeLkr",
+        "totalLkr",
+        "paymentMethod",
+        "paymentStatus",
+        "orderStatus",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "OrderTracking": {
+      "title": "OrderTracking",
+      "description": "PII-free public order tracking status keyed by SHA-256(orderNumber:normalizedPhone).",
+      "type": "object",
+      "properties": {
+        "orderNumber": {
+          "type": "string",
+          "minLength": 6,
+          "maxLength": 32,
+          "pattern": "^[A-Z0-9-]+$"
+        },
+        "district": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 60
+        },
+        "paymentStatus": {
+          "type": "string",
+          "enum": [
+            "pending_payment",
+            "receipt_uploaded",
+            "verification_pending",
+            "payment_approved",
+            "payment_rejected"
+          ]
+        },
+        "orderStatus": {
+          "type": "string",
+          "enum": ["new", "processing", "packed", "dispatched", "delivered", "cancelled"]
+        },
+        "subtotalLkr": {
+          "type": "number"
+        },
+        "discountLkr": {
+          "type": "number"
+        },
+        "deliveryFeeLkr": {
+          "type": "number"
+        },
+        "totalLkr": {
+          "type": "number"
+        },
+        "itemCount": {
+          "type": "number"
+        },
+        "itemsSummary": {
+          "type": "string",
+          "maxLength": 600
+        },
+        "receiptFileName": {
+          "type": "string",
+          "maxLength": 180
+        },
+        "paymentNote": {
+          "type": "string",
+          "maxLength": 400
+        },
+        "courierName": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "courierTracking": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "orderNumber",
+        "district",
+        "paymentStatus",
+        "orderStatus",
+        "subtotalLkr",
+        "discountLkr",
+        "deliveryFeeLkr",
+        "totalLkr",
+        "itemCount",
+        "itemsSummary",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "StoreSettings": {
+      "title": "StoreSettings",
+      "description": "Public storefront configuration including Sri Lankan bank transfer details and district delivery fees.",
+      "type": "object",
+      "properties": {
+        "storeName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "tagline": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "whatsappNumber": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 24
+        },
+        "whatsappLink": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "facebookPageUrl": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "supportEmail": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "bankName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "bankBranch": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "accountName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 140
+        },
+        "accountNumber": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 60
+        },
+        "bankInstructions": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "announcementText": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "freeDeliveryThresholdLkr": {
+          "type": "number"
+        },
+        "inactivityMinutes": {
+          "type": "number"
+        },
+        "districtFees": {
+          "type": "object"
+        },
+        "heroMediaType": {
+          "type": "string",
+          "enum": ["image", "video"]
+        },
+        "heroMediaUrl": {
+          "type": "string",
+          "maxLength": 600
+        },
+        "heroPosterUrl": {
+          "type": "string",
+          "maxLength": 600
+        },
+        "heroEyebrow": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "heroTitle": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "heroSubtitle": {
+          "type": "string",
+          "maxLength": 360
+        },
+        "heroCtaLabel": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "logoUrl": {
+          "type": "string",
+          "maxLength": 600
+        },
+        "storyEnabled": {
+          "type": "boolean"
+        },
+        "storyEyebrow": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "storyTitle": {
+          "type": "string",
+          "maxLength": 140
+        },
+        "storyBody": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "storyImageUrl": {
+          "type": "string",
+          "maxLength": 600
+        },
+        "themePreset": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "themePrimaryColor": {
+          "type": "string",
+          "maxLength": 7,
+          "pattern": "^#[0-9a-fA-F]{6}$"
+        },
+        "themeAccentColor": {
+          "type": "string",
+          "maxLength": 7,
+          "pattern": "^#[0-9a-fA-F]{6}$"
+        },
+        "themeCanvasColor": {
+          "type": "string",
+          "maxLength": 7,
+          "pattern": "^#[0-9a-fA-F]{6}$"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "storeName",
+        "whatsappNumber",
+        "bankName",
+        "accountName",
+        "accountNumber",
+        "freeDeliveryThresholdLkr",
+        "inactivityMinutes",
+        "districtFees",
+        "updatedAt"
+      ]
+    },
+    "AdminAccount": {
+      "title": "AdminAccount",
+      "description": "Authorized store administrators who can access /admin.",
+      "type": "object",
+      "properties": {
+        "email": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "displayName": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "role": {
+          "type": "string",
+          "enum": ["owner", "admin"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["email", "role", "createdAt"]
+    },
+    "CustomerFeedback": {
+      "title": "CustomerFeedback",
+      "description": "PII-free customer reviews submitted as pending and displayed publicly only after admin approval.",
+      "type": "object",
+      "properties": {
+        "customerName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "city": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "productName": {
+          "type": "string",
+          "maxLength": 140
+        },
+        "rating": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 5
+        },
+        "comment": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 800
+        },
+        "status": {
+          "type": "string",
+          "enum": ["pending", "approved", "rejected"]
+        },
+        "adminReply": {
+          "type": "string",
+          "maxLength": 400
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["customerName", "rating", "comment", "status", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/products/{productId}": {
+      "schema": { "$ref": "#/entities/Product" },
+      "description": "Public fashion catalog; writes restricted to verified admins."
+    },
+    "/promotions/{promoId}": {
+      "schema": { "$ref": "#/entities/Promotion" },
+      "description": "Homepage banners and shareable promotional campaigns; writes restricted to verified admins."
+    },
+    "/orders/{orderId}": {
+      "schema": { "$ref": "#/entities/Order" },
+      "description": "Customer orders containing delivery PII and receipt metadata; guest create allowed with strict schema, reads/updates/deletes restricted to verified admins."
+    },
+    "/orderTracking/{trackingKey}": {
+      "schema": { "$ref": "#/entities/OrderTracking" },
+      "description": "PII-free tracking status document keyed by SHA-256(orderNumber:normalizedPhone); single-doc get allowed, list forbidden."
+    },
+    "/settings/{settingId}": {
+      "schema": { "$ref": "#/entities/StoreSettings" },
+      "description": "Storefront public settings including bank transfer details and district delivery fees; writes restricted to verified admins."
+    },
+    "/admins/{uid}": {
+      "schema": { "$ref": "#/entities/AdminAccount" },
+      "description": "Authorized admin role allowlist; strictly admin-managed."
+    },
+    "/feedback/{feedbackId}": {
+      "schema": { "$ref": "#/entities/CustomerFeedback" },
+      "description": "Customer reviews; anyone can submit as pending, only approved reviews are publicly readable, and moderation/deletion are admin-only."
+    }
+  }
+}

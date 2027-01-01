@@ -1,0 +1,6 @@
+{
+  "name": "My Online Store",
+  "description": "Mobile-first Sri Lankan gems and fine jewelry online store with LKR pricing, insured island-wide delivery fees, bank transfer receipt uploads, WhatsApp/Facebook sharing, order tracking, and a mobile-ready admin panel.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

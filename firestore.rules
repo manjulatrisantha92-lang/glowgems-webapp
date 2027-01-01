@@ -1,0 +1,402 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global safety net: deny everything by default
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // ---- Shared Security Helpers ----
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidTrackingKey(key) {
+      return key is string && key.size() == 64 && key.matches('^[a-f0-9]{64}$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      return isSignedIn()
+        && request.auth.token.email_verified == true
+        && (
+          request.auth.token.email == 'manjulatrisantha92@gmail.com'
+          || exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+        );
+    }
+
+    function isValidString(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    function isNonNegNumber(val, maxVal) {
+      return (val is int || val is float) && val >= 0 && val <= maxVal;
+    }
+
+    // ---- Entity Validation Blueprints ----
+    function isValidProduct(data) {
+      return data.keys().hasAll([
+          'slug', 'name', 'category', 'description', 'priceLkr', 'discountPercent',
+          'salePriceLkr', 'imageUrl', 'sizes', 'colors', 'stockQty', 'active',
+          'featured', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'slug', 'name', 'category', 'description', 'priceLkr', 'discountPercent',
+          'salePriceLkr', 'imageUrl', 'sizes', 'colors', 'stockQty', 'active',
+          'featured', 'campaignTag', 'gemstone', 'caratWeight', 'metal',
+          'clarity', 'origin', 'certification', 'createdAt', 'updatedAt'
+        ])
+        && isValidString(data.slug, 2, 120) && data.slug.matches('^[a-z0-9-]+$')
+        && isValidString(data.name, 2, 140)
+        && data.category in ['Rings', 'Necklaces', 'Earrings', 'Bracelets', 'Loose Gems']
+        && isValidString(data.description, 5, 2000)
+        && isNonNegNumber(data.priceLkr, 50000000) && data.priceLkr > 0
+        && isNonNegNumber(data.discountPercent, 90)
+        && isNonNegNumber(data.salePriceLkr, 50000000) && data.salePriceLkr > 0
+        && isValidString(data.imageUrl, 1, 600)
+        && data.sizes is list && data.sizes.size() >= 1 && data.sizes.size() <= 12 && data.sizes[0] is string
+        && data.colors is list && data.colors.size() >= 1 && data.colors.size() <= 12 && data.colors[0] is string
+        && isNonNegNumber(data.stockQty, 100000)
+        && data.active is bool
+        && (data.active == false || data.stockQty > 0)
+        && data.featured is bool
+        && (!('campaignTag' in data) || isValidString(data.campaignTag, 0, 40))
+        && (!('gemstone' in data) || isValidString(data.gemstone, 0, 100))
+        && (!('caratWeight' in data) || isValidString(data.caratWeight, 0, 40))
+        && (!('metal' in data) || isValidString(data.metal, 0, 80))
+        && (!('clarity' in data) || isValidString(data.clarity, 0, 80))
+        && (!('origin' in data) || isValidString(data.origin, 0, 80))
+        && (!('certification' in data) || isValidString(data.certification, 0, 100))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPromotion(data) {
+      return data.keys().hasAll([
+          'slug', 'title', 'subtitle', 'discountPercent', 'active', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'slug', 'title', 'subtitle', 'discountCode', 'discountPercent',
+          'targetCategory', 'imageUrl', 'videoUrl', 'mediaType', 'placement',
+          'ctaLabel', 'whatsappCaption', 'facebookCaption',
+          'active', 'createdAt', 'updatedAt'
+        ])
+        && isValidString(data.slug, 2, 100) && data.slug.matches('^[a-z0-9-]+$')
+        && isValidString(data.title, 2, 120)
+        && isValidString(data.subtitle, 0, 240)
+        && (!('discountCode' in data) || isValidString(data.discountCode, 0, 32))
+        && isNonNegNumber(data.discountPercent, 90)
+        && (!('targetCategory' in data) || isValidString(data.targetCategory, 0, 40))
+        && (!('imageUrl' in data) || isValidString(data.imageUrl, 0, 600))
+        && (!('videoUrl' in data) || isValidString(data.videoUrl, 0, 600))
+        && (!('mediaType' in data) || data.mediaType in ['image', 'video'])
+        && (!('placement' in data) || data.placement in ['campaign', 'hero', 'showcase'])
+        && (!('ctaLabel' in data) || isValidString(data.ctaLabel, 0, 60))
+        && (!('whatsappCaption' in data) || isValidString(data.whatsappCaption, 0, 1000))
+        && (!('facebookCaption' in data) || isValidString(data.facebookCaption, 0, 1500))
+        && data.active is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidOrder(data) {
+      return data.keys().hasAll([
+          'orderNumber', 'trackingKey', 'customerName', 'customerPhone',
+          'deliveryAddress', 'district', 'items', 'subtotalLkr', 'discountLkr',
+          'deliveryFeeLkr', 'totalLkr', 'paymentMethod', 'paymentStatus',
+          'orderStatus', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'orderNumber', 'trackingKey', 'customerName', 'customerPhone', 'customerEmail',
+          'deliveryAddress', 'district', 'notes', 'items', 'subtotalLkr', 'discountLkr',
+          'deliveryFeeLkr', 'totalLkr', 'promoCode', 'paymentMethod', 'paymentStatus',
+          'orderStatus', 'receiptId', 'receiptFileName', 'receiptMimeType',
+          'receiptSizeBytes', 'receiptRefNote', 'paymentNote', 'courierName',
+          'courierTracking', 'createdAt', 'updatedAt'
+        ])
+        && isValidString(data.orderNumber, 6, 32) && data.orderNumber.matches('^[A-Z0-9-]+$')
+        && isValidTrackingKey(data.trackingKey)
+        && isValidString(data.customerName, 2, 120)
+        && isValidString(data.customerPhone, 9, 20)
+        && (!('customerEmail' in data) || isValidString(data.customerEmail, 0, 160))
+        && isValidString(data.deliveryAddress, 5, 400)
+        && isValidString(data.district, 2, 60)
+        && (!('notes' in data) || isValidString(data.notes, 0, 500))
+        && data.items is list && data.items.size() >= 1 && data.items.size() <= 25 && data.items[0] is map
+        && isNonNegNumber(data.subtotalLkr, 200000000) && data.subtotalLkr > 0
+        && isNonNegNumber(data.discountLkr, 200000000)
+        && isNonNegNumber(data.deliveryFeeLkr, 100000)
+        && isNonNegNumber(data.totalLkr, 200100000) && data.totalLkr > 0
+        && (!('promoCode' in data) || isValidString(data.promoCode, 0, 32))
+        && data.paymentMethod == 'bank_transfer'
+        && data.paymentStatus in [
+          'pending_payment', 'receipt_uploaded', 'verification_pending',
+          'payment_approved', 'payment_rejected'
+        ]
+        && data.orderStatus in ['new', 'processing', 'packed', 'dispatched', 'delivered', 'cancelled']
+        && (!('receiptId' in data) || isValidString(data.receiptId, 0, 120))
+        && (!('receiptFileName' in data) || isValidString(data.receiptFileName, 0, 180))
+        && (!('receiptMimeType' in data) || isValidString(data.receiptMimeType, 0, 80))
+        && (!('receiptSizeBytes' in data) || isNonNegNumber(data.receiptSizeBytes, 6000000))
+        && (!('receiptRefNote' in data) || isValidString(data.receiptRefNote, 0, 160))
+        && (!('paymentNote' in data) || isValidString(data.paymentNote, 0, 400))
+        && (!('courierName' in data) || isValidString(data.courierName, 0, 100))
+        && (!('courierTracking' in data) || isValidString(data.courierTracking, 0, 100))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidOrderTracking(data) {
+      return data.keys().hasAll([
+          'orderNumber', 'district', 'paymentStatus', 'orderStatus',
+          'subtotalLkr', 'discountLkr', 'deliveryFeeLkr', 'totalLkr',
+          'itemCount', 'itemsSummary', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'orderNumber', 'district', 'paymentStatus', 'orderStatus',
+          'subtotalLkr', 'discountLkr', 'deliveryFeeLkr', 'totalLkr',
+          'itemCount', 'itemsSummary', 'receiptFileName', 'paymentNote',
+          'courierName', 'courierTracking', 'createdAt', 'updatedAt'
+        ])
+        && isValidString(data.orderNumber, 6, 32) && data.orderNumber.matches('^[A-Z0-9-]+$')
+        && isValidString(data.district, 2, 60)
+        && data.paymentStatus in [
+          'pending_payment', 'receipt_uploaded', 'verification_pending',
+          'payment_approved', 'payment_rejected'
+        ]
+        && data.orderStatus in ['new', 'processing', 'packed', 'dispatched', 'delivered', 'cancelled']
+        && isNonNegNumber(data.subtotalLkr, 200000000) && data.subtotalLkr > 0
+        && isNonNegNumber(data.discountLkr, 200000000)
+        && isNonNegNumber(data.deliveryFeeLkr, 100000)
+        && isNonNegNumber(data.totalLkr, 200100000) && data.totalLkr > 0
+        && isNonNegNumber(data.itemCount, 500) && data.itemCount >= 1
+        && isValidString(data.itemsSummary, 1, 600)
+        && (!('receiptFileName' in data) || isValidString(data.receiptFileName, 0, 180))
+        && (!('paymentNote' in data) || isValidString(data.paymentNote, 0, 400))
+        && (!('courierName' in data) || isValidString(data.courierName, 0, 100))
+        && (!('courierTracking' in data) || isValidString(data.courierTracking, 0, 100))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidStoreSettings(data) {
+      return data.keys().hasAll([
+          'storeName', 'whatsappNumber', 'bankName', 'accountName', 'accountNumber',
+          'freeDeliveryThresholdLkr', 'inactivityMinutes', 'districtFees', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'storeName', 'tagline', 'whatsappNumber', 'whatsappLink', 'facebookPageUrl', 'supportEmail',
+          'bankName', 'bankBranch', 'accountName', 'accountNumber',
+          'bankInstructions', 'announcementText', 'freeDeliveryThresholdLkr',
+          'inactivityMinutes', 'districtFees',
+          'heroMediaType', 'heroMediaUrl', 'heroPosterUrl',
+          'heroEyebrow', 'heroTitle', 'heroSubtitle', 'heroCtaLabel',
+          'logoUrl', 'storyEnabled', 'storyEyebrow', 'storyTitle',
+          'storyBody', 'storyImageUrl',
+          'themePreset', 'themePrimaryColor', 'themeAccentColor', 'themeCanvasColor',
+          'updatedAt'
+        ])
+        && isValidString(data.storeName, 2, 100)
+        && (!('tagline' in data) || isValidString(data.tagline, 0, 200))
+        && isValidString(data.whatsappNumber, 8, 24)
+        && (!('whatsappLink' in data) || (isValidString(data.whatsappLink, 0, 300) && (data.whatsappLink == '' || data.whatsappLink.matches('^https?://.*'))))
+        && (!('facebookPageUrl' in data) || (isValidString(data.facebookPageUrl, 0, 300) && (data.facebookPageUrl == '' || data.facebookPageUrl.matches('^https?://.*'))))
+        && (!('supportEmail' in data) || isValidString(data.supportEmail, 0, 160))
+        && isValidString(data.bankName, 2, 120)
+        && (!('bankBranch' in data) || isValidString(data.bankBranch, 0, 120))
+        && isValidString(data.accountName, 2, 140)
+        && isValidString(data.accountNumber, 4, 60)
+        && (!('bankInstructions' in data) || isValidString(data.bankInstructions, 0, 500))
+        && (!('announcementText' in data) || isValidString(data.announcementText, 0, 160))
+        && isNonNegNumber(data.freeDeliveryThresholdLkr, 1000000)
+        && isNonNegNumber(data.inactivityMinutes, 240) && data.inactivityMinutes >= 1
+        && data.districtFees is map && data.districtFees.size() >= 1 && data.districtFees.size() <= 30
+        && (!('heroMediaType' in data) || data.heroMediaType in ['image', 'video'])
+        && (!('heroMediaUrl' in data) || isValidString(data.heroMediaUrl, 0, 600))
+        && (!('heroPosterUrl' in data) || isValidString(data.heroPosterUrl, 0, 600))
+        && (!('heroEyebrow' in data) || isValidString(data.heroEyebrow, 0, 120))
+        && (!('heroTitle' in data) || isValidString(data.heroTitle, 0, 160))
+        && (!('heroSubtitle' in data) || isValidString(data.heroSubtitle, 0, 360))
+        && (!('heroCtaLabel' in data) || isValidString(data.heroCtaLabel, 0, 60))
+        && (!('logoUrl' in data) || isValidString(data.logoUrl, 0, 600))
+        && (!('storyEnabled' in data) || data.storyEnabled is bool)
+        && (!('storyEyebrow' in data) || isValidString(data.storyEyebrow, 0, 80))
+        && (!('storyTitle' in data) || isValidString(data.storyTitle, 0, 140))
+        && (!('storyBody' in data) || isValidString(data.storyBody, 0, 2000))
+        && (!('storyImageUrl' in data) || isValidString(data.storyImageUrl, 0, 600))
+        && (!('themePreset' in data) || isValidString(data.themePreset, 0, 40))
+        && (!('themePrimaryColor' in data) || (data.themePrimaryColor is string && data.themePrimaryColor.matches('^#[0-9a-fA-F]{6}$')))
+        && (!('themeAccentColor' in data) || (data.themeAccentColor is string && data.themeAccentColor.matches('^#[0-9a-fA-F]{6}$')))
+        && (!('themeCanvasColor' in data) || (data.themeCanvasColor is string && data.themeCanvasColor.matches('^#[0-9a-fA-F]{6}$')))
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidAdminAccount(data) {
+      return data.keys().hasAll(['email', 'role', 'createdAt'])
+        && data.keys().hasOnly(['email', 'displayName', 'role', 'createdAt'])
+        && isValidString(data.email, 3, 160)
+        && (!('displayName' in data) || isValidString(data.displayName, 0, 120))
+        && data.role in ['owner', 'admin']
+        && data.createdAt is timestamp;
+    }
+
+    function isValidFeedback(data) {
+      return data.keys().hasAll(['customerName', 'rating', 'comment', 'status', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly([
+          'customerName', 'city', 'productName', 'rating', 'comment',
+          'status', 'adminReply', 'createdAt', 'updatedAt'
+        ])
+        && isValidString(data.customerName, 2, 80)
+        && (!('city' in data) || isValidString(data.city, 0, 60))
+        && (!('productName' in data) || isValidString(data.productName, 0, 140))
+        && data.rating is int && data.rating >= 1 && data.rating <= 5
+        && isValidString(data.comment, 10, 800)
+        && data.status in ['pending', 'approved', 'rejected']
+        && (!('adminReply' in data) || isValidString(data.adminReply, 0, 400))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // ---- Collection Rules ----
+    match /products/{productId} {
+      allow get: if isValidId(productId) && ((resource.data.active == true && resource.data.stockQty > 0) || isAdmin());
+      allow list: if resource.data.active == true || isAdmin();
+      allow create: if isAdmin() && isValidId(productId) && isValidProduct(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isAdmin() && isValidId(productId) && isValidProduct(incoming())
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'slug', 'name', 'category', 'description', 'priceLkr', 'discountPercent',
+          'salePriceLkr', 'imageUrl', 'sizes', 'colors', 'stockQty', 'active',
+          'featured', 'campaignTag', 'gemstone', 'caratWeight', 'metal',
+          'clarity', 'origin', 'certification', 'updatedAt'
+        ]);
+      allow delete: if isAdmin() && isValidId(productId);
+    }
+
+    match /promotions/{promoId} {
+      allow get: if isValidId(promoId) && (resource.data.active == true || isAdmin());
+      allow list: if resource.data.active == true || isAdmin();
+      allow create: if isAdmin() && isValidId(promoId) && isValidPromotion(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isAdmin() && isValidId(promoId) && isValidPromotion(incoming())
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'slug', 'title', 'subtitle', 'discountCode', 'discountPercent',
+          'targetCategory', 'imageUrl', 'videoUrl', 'mediaType', 'placement',
+          'ctaLabel', 'whatsappCaption', 'facebookCaption', 'active', 'updatedAt'
+        ]);
+      allow delete: if isAdmin() && isValidId(promoId);
+    }
+
+    // Private customer orders (PII isolated to verified admins only)
+    match /orders/{orderId} {
+      allow get: if isAdmin() && isValidId(orderId);
+      allow list: if isAdmin();
+      allow create: if isValidId(orderId)
+        && isValidOrder(incoming())
+        && incoming().paymentStatus in ['pending_payment', 'receipt_uploaded', 'verification_pending']
+        && incoming().orderStatus == 'new'
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && existsAfter(/databases/$(database)/documents/orderTracking/$(incoming().trackingKey));
+      allow update: if isAdmin() && isValidId(orderId) && isValidOrder(incoming())
+        && incoming().orderNumber == existing().orderNumber
+        && incoming().trackingKey == existing().trackingKey
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'paymentStatus', 'orderStatus', 'paymentNote', 'courierName',
+          'courierTracking', 'notes', 'updatedAt'
+        ]);
+      allow delete: if isAdmin() && isValidId(orderId);
+    }
+
+    // Public PII-free tracking lookup (exact 64-hex SHA-256 key only; listing forbidden)
+    match /orderTracking/{trackingKey} {
+      allow get: if isValidTrackingKey(trackingKey);
+      allow list: if false;
+      allow create: if isValidTrackingKey(trackingKey)
+        && isValidOrderTracking(incoming())
+        && incoming().paymentStatus in ['pending_payment', 'receipt_uploaded', 'verification_pending']
+        && incoming().orderStatus == 'new'
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isAdmin() && isValidTrackingKey(trackingKey) && isValidOrderTracking(incoming())
+        && incoming().orderNumber == existing().orderNumber
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'paymentStatus', 'orderStatus', 'paymentNote', 'courierName',
+          'courierTracking', 'updatedAt'
+        ]);
+      allow delete: if isAdmin() && isValidTrackingKey(trackingKey);
+    }
+
+    // Public storefront settings (bank details, delivery fees, WhatsApp contact)
+    match /settings/{settingId} {
+      allow get: if isValidId(settingId) && (settingId == 'store' || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isAdmin() && isValidId(settingId) && isValidStoreSettings(incoming())
+        && incoming().updatedAt == request.time;
+      allow update: if isAdmin() && isValidId(settingId) && isValidStoreSettings(incoming())
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'storeName', 'tagline', 'whatsappNumber', 'whatsappLink', 'facebookPageUrl', 'supportEmail',
+          'bankName', 'bankBranch', 'accountName', 'accountNumber',
+          'bankInstructions', 'announcementText', 'freeDeliveryThresholdLkr',
+          'inactivityMinutes', 'districtFees',
+          'heroMediaType', 'heroMediaUrl', 'heroPosterUrl',
+          'heroEyebrow', 'heroTitle', 'heroSubtitle', 'heroCtaLabel',
+          'logoUrl', 'storyEnabled', 'storyEyebrow', 'storyTitle',
+          'storyBody', 'storyImageUrl',
+          'themePreset', 'themePrimaryColor', 'themeAccentColor', 'themeCanvasColor',
+          'updatedAt'
+        ]);
+      allow delete: if false;
+    }
+
+    match /admins/{uid} {
+      allow get: if isAdmin() && isValidId(uid);
+      allow list: if isAdmin();
+      allow create: if isAdmin() && isValidId(uid) && isValidAdminAccount(incoming())
+        && incoming().createdAt == request.time;
+      allow update: if isAdmin() && isValidId(uid) && isValidAdminAccount(incoming())
+        && incoming().createdAt == existing().createdAt
+        && incoming().diff(existing()).affectedKeys().hasOnly(['email', 'displayName', 'role']);
+      allow delete: if isAdmin() && isValidId(uid) && uid != request.auth.uid;
+    }
+
+    // Customer feedback: guests may submit strictly as 'pending'; public can read ONLY 'approved'
+    match /feedback/{feedbackId} {
+      allow get: if isValidId(feedbackId) && (resource.data.status == 'approved' || isAdmin());
+      allow list: if resource.data.status == 'approved' || isAdmin();
+      allow create: if isValidId(feedbackId)
+        && isValidFeedback(incoming())
+        && incoming().status == 'pending'
+        && !('adminReply' in incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isAdmin() && isValidId(feedbackId) && isValidFeedback(incoming())
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'adminReply', 'updatedAt']);
+      allow delete: if isAdmin() && isValidId(feedbackId);
+    }
+  }
+}
