@@ -1,0 +1,68 @@
+@import "tailwindcss";
+
+:root {
+  --brand-canvas: #FAF9F7;
+  --brand-primary: #1E3A5F;
+  --brand-primary-hover: #152A47;
+  --brand-accent: #8C6A2E;
+}
+
+@theme {
+  --font-display: "Fraunces", Georgia, serif;
+  --font-sans: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
+  --color-canvas: var(--brand-canvas);
+  --color-surface: #FFFFFF;
+  --color-ink: #14181F;
+  --color-muted: #555963;
+  --color-hairline: #E4E1DA;
+  --color-sapphire: var(--brand-primary);
+  --color-sapphire-hover: var(--brand-primary-hover);
+  --color-gold-accent: var(--brand-accent);
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    scroll-behavior: smooth;
+    background-color: var(--brand-canvas);
+    color: #14181F;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  h1, h2, h3, .font-display {
+    font-family: var(--font-display);
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.pb-safe {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: #CFCBC2;
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #9E998E;
+}
